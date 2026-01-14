@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>User Profile App</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<style>
+*{box-sizing:border-box}
+body{
+    margin:0;
+    font-family:Arial,sans-serif;
+    background:#8B008B;
+    min-height:100vh;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+}
+.container{
+    width:100%;
+    max-width:380px;
+    background:#fff;
+    padding:25px;
+    border-radius:12px;
+    box-shadow:0 10px 25px rgba(0,0,0,.3);
+    animation:fade .6s ease;
+}
+@keyframes fade{
+    from{opacity:0;transform:translateY(20px)}
+    to{opacity:1;transform:translateY(0)}
+}
+h2{text-align:center;color:#8B008B}
+input,textarea{
+    width:100%;
+    padding:10px;
+    margin:8px 0;
+    border-radius:6px;
+    border:1px solid #ccc;
+}
+textarea{resize:none}
+button{
+    width:100%;
+    padding:10px;
+    background:#e0bbdd;
+    border:none;
+    border-radius:6px;
+    font-size:15px;
+    cursor:pointer;
+    margin-top:8px;
+}
+.hidden{display:none}
+.error{color:red;font-size:13px;text-align:center}
+.password-box{position:relative}
+.password-box span{
+    position:absolute;
+    right:10px;
+    top:50%;
+    transform:translateY(-50%);
+    cursor:pointer;
+}
+.modal{
+    position:fixed;
+    inset:0;
+    background:rgba(0,0,0,.6);
+    display:none;
+    justify-content:center;
+    align-items:center;
+}
+.modal-content{
+    background:#fff;
+    padding:20px;
+    width:90%;
+    max-width:320px;
+    border-radius:10px;
+}
+</style>
+</head>
+
+<body>
+
+<!-- REGISTER -->
+<div class="container" id="registerPage">
+<h2>Register</h2>
+<input id="rName" placeholder="Full Name">
+<input id="rPhone" type="tel" maxlength="10" placeholder="Phone (10 digits)">
+<input id="rEmail" type="email" placeholder="Email">
+<textarea id="rAddress" placeholder="Address"></textarea>
+<div class="password-box">
+    <input id="rPassword" type="password" placeholder="Password (min 6 chars)">
+    <span onclick="toggle('rPassword')">👁️</span>
+</div>
+<p class="error" id="regError"></p>
+<button type="button" onclick="register()">Sign Up</button>
+</div>
+
+<!-- LOGIN -->
+<div class="container hidden" id="loginPage">
+<h2>Login</h2>
+<input id="lId" placeholder="Email or Phone">
+<div class="password-box">
+    <input id="lPassword" type="password" placeholder="Password">
+    <span onclick="toggle('lPassword')">👁️</span>
+</div>
+<p class="error" id="loginError"></p>
+<button type="button" onclick="login()">Login</button>
+</div>
+
+<!-- USER PROFILE -->
+<div class="container hidden" id="userPage">
+<h2>User Profile</h2>
+
+<div id="viewBox">
+<p><b>Name:</b> <span id="vName"></span></p>
+<p><b>Phone:</b> <span id="vPhone"></span></p>
+<p><b>Email:</b> <span id="vEmail"></span></p>
+<p><b>Address:</b> <span id="vAddress"></span></p>
+<button type="button" onclick="editProfile()">Update Profile</button>
+<button type="button" onclick="openModal()">Change Password</button>
+<button type="button" onclick="logout()">Logout</button>
+</div>
+
+<div id="editBox" class="hidden">
+<input id="eName">
+<input id="ePhone">
+<input id="eEmail">
+<textarea id="eAddress"></textarea>
+<button type="button" onclick="saveProfile()">Update the Changes</button>
+</div>
+</div>
+
+<!-- PASSWORD MODAL -->
+<div class="modal" id="passModal">
+<div class="modal-content">
+<h3>Change Password</h3>
+<input id="newPass" type="password" placeholder="New Password">
+<input id="confirmPass" type="password" placeholder="Confirm Password">
+<label>
+<input type="checkbox" id="confirmCheck"> I confirm to change password
+</label>
+<p class="error" id="passError"></p>
+<button type="button" onclick="changePassword()">Change</button>
+<button type="button" onclick="closeModal()">Cancel</button>
+</div>
+</div>
+
+<script>
+function $(id){ return document.getElementById(id); }
+
+function show(id){
+    ["registerPage","loginPage","userPage"].forEach(p=>$(p).classList.add("hidden"));
+    $(id).classList.remove("hidden");
+}
+
+function toggle(id){
+    const i=$(id);
+    i.type=i.type==="password"?"text":"password";
+}
+
+// ROUTE PROTECTION
+window.onload=()=>{
+    if(localStorage.getItem("logged")==="yes"){
+        loadUser();
+        show("userPage");
+    } else {
+        show("registerPage");
+    }
+};
+
+// REGISTER
+function register(){
+    const name=$("rName").value.trim();
+    const phone=$("rPhone").value.trim();
+    const email=$("rEmail").value.trim();
+    const address=$("rAddress").value.trim();
+    const password=$("rPassword").value;
+
+    if(!name||!/^\d{10}$/.test(phone)||!email||password.length<6){
+        $("regError").innerText="Enter valid details";
+        return;
+    }
+
+    localStorage.setItem("user",JSON.stringify({name,phone,email,address,password}));
+    alert("Thank you for registering 💜");
+    show("loginPage");
+}
+
+// LOGIN
+function login(){
+    const id=$("lId").value.trim();
+    const pass=$("lPassword").value;
+    const user=JSON.parse(localStorage.getItem("user"));
+
+    if(!user){
+        $("loginError").innerText="Please register first";
+        return;
+    }
+
+    if((id===user.email||id===user.phone)&&pass===user.password){
+        localStorage.setItem("logged","yes");
+        loadUser();
+        show("userPage");
+    } else {
+        $("loginError").innerText="Invalid credentials";
+    }
+}
+
+// LOAD USER
+function loadUser(){
+    const u=JSON.parse(localStorage.getItem("user"));
+    $("vName").innerText=u.name;
+    $("vPhone").innerText=u.phone;
+    $("vEmail").innerText=u.email;
+    $("vAddress").innerText=u.address;
+}
+
+// EDIT PROFILE
+function editProfile(){
+    const u=JSON.parse(localStorage.getItem("user"));
+    $("eName").value=u.name;
+    $("ePhone").value=u.phone;
+    $("eEmail").value=u.email;
+    $("eAddress").value=u.address;
+    $("viewBox").classList.add("hidden");
+    $("editBox").classList.remove("hidden");
+}
+
+function saveProfile(){
+    const u=JSON.parse(localStorage.getItem("user"));
+    localStorage.setItem("user",JSON.stringify({
+        name:$("eName").value,
+        phone:$("ePhone").value,
+        email:$("eEmail").value,
+        address:$("eAddress").value,
+        password:u.password
+    }));
+    $("editBox").classList.add("hidden");
+    $("viewBox").classList.remove("hidden");
+    loadUser();
+}
+
+// PASSWORD MODAL
+function openModal(){
+    $("passError").innerText="";
+    $("confirmCheck").checked=false;
+    $("newPass").value="";
+    $("confirmPass").value="";
+    $("passModal").style.display="flex";
+}
+
+function closeModal(){
+    $("passModal").style.display="none";
+}
+
+function changePassword(){
+    if(!$("confirmCheck").checked){
+        $("passError").innerText="Please confirm checkbox";
+        return;
+    }
+    if($("newPass").value!==$("confirmPass").value||$("newPass").value.length<6){
+        $("passError").innerText="Passwords must match & be 6+ chars";
+        return;
+    }
+    const u=JSON.parse(localStorage.getItem("user"));
+    u.password=$("newPass").value;
+    localStorage.setItem("user",JSON.stringify(u));
+    alert("Password updated successfully ✅");
+    closeModal();
+}
+
+// LOGOUT
+function logout(){
+    localStorage.removeItem("logged");
+    show("loginPage");
+}
+</script>
+
+</body>
+</html>
